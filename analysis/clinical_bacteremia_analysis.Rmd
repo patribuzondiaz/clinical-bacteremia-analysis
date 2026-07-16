@@ -1,0 +1,675 @@
+---
+title: "Clinical Prediction of Bacteremia Using Statistical Analysis and Machine Learning"
+author: "Patricia Buzón Díaz"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+## Introducción
+
+El conjunto de datos utilizado en este estudio corresponde al dataset Bacteremia, disponible públicamente a través del repositorio Zenodo y accesible desde la plataforma hbiostat.org.
+
+Referencia:
+
+Heinze, G. (2023). Bacteremia [Data set]. PLoS One, 9(9), e106765. Zenodo. https://doi.org/10.5281/zenodo.7554815
+
+Data obtained from http://hbiostat.org/data courtesy of the Vanderbilt University Department of Biostatistics.
+
+### 1.1 Descripción del conjunto de datos y objetivo del análisis
+
+Se ha seleccionado el conjunto de datos Bacteremia por su relevancia clínica y por la posibilidad de aplicar técnicas de análisis estadístico, inferencia y aprendizaje automático a un problema biomédico de interés. El conjunto de datos incluye una variable que indica la presencia o ausencia de bacteriemia, junto con múltiples variables clínicas y analíticas que permiten estudiar los factores asociados a esta infección y desarrollar modelos predictivos.
+
+Además, la combinación de variables numéricas y categóricas facilita la realización de análisis exploratorios, estudios inferenciales y la aplicación de diferentes modelos de aprendizaje automático orientados a la predicción clínica.
+
+Los principales objetivos de este análisis son:
+
+- Analizar la relación entre variables clínicas y analíticas de los pacientes y la presencia de bacteriemia.
+
+- Explorar las diferencias en los parámetros biológicos entre pacientes con y sin bacteriemia.
+
+- Identificar patrones o perfiles de pacientes asociados a un mayor riesgo de bacteriemia.
+
+### Metodología
+
+El análisis se realizó utilizando el lenguaje de programación R y diferentes paquetes especializados para el análisis estadístico y el aprendizaje automático. El flujo de trabajo comenzó con la exploración y preparación del conjunto de datos, incluyendo el tratamiento de valores perdidos y la selección de variables. Posteriormente, se llevó a cabo un análisis exploratorio y estadístico para identificar posibles asociaciones entre las variables clínicas y la presencia de bacteriemia. Finalmente, se desarrollaron y evaluaron distintos modelos de aprendizaje automático con el objetivo de analizar su capacidad para predecir la presencia de bacteriemia a partir de la información clínica disponible.
+
+## Preparación y preprocesamiento de datos
+
+**Carga del paquete Hmisc**
+
+```{r}
+library(Hmisc)
+```
+
+**Importación del dataset**
+
+```{r}
+getHdata(bacteremia)
+```
+
+**Visualización previa**
+
+```{r}
+head(bacteremia)
+```
+
+El conjunto de datos se importó directamente desde el repositorio público hbiostat.org utilizando la función getHdata() del paquete Hmisc. Esta función carga el dataset en formato RData como un data frame, preservando la estructura original de las variables y las etiquetas.
+
+**Descripción de los datos**
+A continuación se presenta una descripción más detallada del conjunto de datos utilizado en el análisis.El conjunto de datos corresponde a un data frame procedente de un estudio clínico sobre la detección de bacteriemia en pacientes hospitalizados. Los datos contienen una amplia variedad de parámetros analíticos obtenidos de muestras de sangre. A continuación veremos qué tipo de variables nos encontramos y las clasificaremos según su tipo.
+
+**Tipo y clasificación de las variables**
+```{r}
+str(bacteremia)
+```
+Utilizamos la función str() que muestra de forma resumida:
+-El tipo de objeto
+-El número de observaciones(filas) y las variables(columnas).
+-El tipo de cada variable: numérica, factor, lógica, etc.
+-Una muestra de los valores de cada variable.
+
+Se comprueba asi que el data frame está compuesto por 53 variables y 14691 observaciones, que corresponden al número de pacientes estudiados.
+
+El primer grupo de variables se definen como variables demográficas, en las que se encuentran la edad y el sexo, variables cualitativas que caracterizan al sujeto de estudio. La variable edad es una variable cualitativa de tipo interger(enteros) mientras que la variable sexo es un factor, una variable categórica, "hombre" "mujer" relacionados con los números 1 y 2.
+
+A continuación nos encontramos el segundo grupo de variables que podríamos definirlas como variables hematológicas, son las variables que se analizan a la hora de hacer un hemograma. Dichas variables contienen dos etiquetas, la definición de la variable medida y la unidad de medida. 
+
+-Volumen corpuscular medio
+-Concentración de hemoglobina 
+-Porcentaje de hematocrito
+-Concentración de plaquetas en sangre
+-Hemoglobina corpuscular media
+-Concentración media de la hemoglobina corpuscular
+-Variabilidad del tamaño de hematies
+-Volumen medio de las plaquetas
+-Linfocitos
+-Monocitos
+-Eosinófilos
+-Basófilos
+-Normotest
+-Tiempo de protombina parcial activada
+-Fibrinógeno
+
+Son variables cuantitativas de tipo numeric(reales o decimales) e int(enteros) y se pueden clasificar en tres grupos de estudio:
+
+Estudio de los glóbulos rojos, su estudio puede indicar la presencia de anemia debido a alguna enfermedad o anomalía en los tamaños celulares.
+
+Estudio de los glóbulos blancos, su estudio nos puede indicar la presencia de algún tipo de infección.
+
+Estudio sobre las plaquetas y la protombina cuyo estudio nos da información del tiempo y calidad de cicatrización y reparación.
+
+Dentro de este grupo de variables hematológicas nos encontramos con una sección de variables cuantitativas que mide qué proporción de cada célula hay respecto al total de glóbulos blancos:
+-Recuento porcentual de basófilos
+-Recuento porcentual de eosinófilos
+-Recuento porcentual de linfocitos
+-Recuento porcentual de monocitos
+-Neutrófilos
+-Recuento porcentual de neutrófilos
+-Amplitud de distribución plaquetaria
+- Recuento de glóbulos rojos
+-Recuento de glóbulos blancos
+
+El tercer grupo de variables corresponden con las variables de bioquímica clínica, en el que encontramos electrolitos, metabolitos, encimas y marcadores de la inflamación:
+-sodio 
+-potasio
+-calcio 
+-fosfato
+-magnesio
+-creatinina
+-nitrógeno uréico en sangre
+-ácido úrico, bilirrubina
+-total de proteinas
+-albúminas
+-amilasas
+-amilasa pancreática
+-lipasas
+-colinesterasa
+-fosfatasa alcalina
+-aspartato y alanina transaminasas
+-gamma-glutamil transpeptidasa
+-lactato deshidrogenasa
+-creatina quinasa, glucosa
+-triglicéridos
+-colesterol
+-proteína C reactiva.
+
+Todos ellos son variables cuantitativas de tipo interger y numeric ya que se mide la concentración de los diferentes compuestos. Dicha concentración se presenta en diferentes medidas de unidad como son los mmol/L, mg/dl, G/L, U/L, kU/L.
+
+El último grupo se clasificaría como la variable target u objeto de estudio, esta última variable ** Presencia de bacterias confirmada por hemocultivo** es un tipo de variable cualitativa, aparece como interger y cuyos valores son 0 y 1 en el que 0 significa la ausencia y 1 la presencia de bacterias en sangre.
+
+Una vez visto todos los tipos de variables se puede decir que principalmente se observan dos tipos de variables:las  variables cuantitativas, que son todas aquellas que representan una escala de medición(edad, hemoglobina, glóbulos blancos,etc) y variables cualitativas que serían el sexo y la bacteremia.
+
+
+**Tamaño del conjunto de datos**
+```{r}
+dim(bacteremia)
+```
+Con la función dim podemos visualizar, igual que vimos en el apartado anterior, las dimensiones del data frame, en este caso nos encontramos con 14691 observaciones(filas) y 53 variables (columnas). Dicha dimensión es la del data frame antes de ser tratada para eliminar datos que nos entorpecen el estudio, por lo que posteriormente repetiremos la misma operación para ver qué dimensiones tiene después de ser tratada.
+
+**Detección de valores nulos**
+```{r}
+table(is.na(bacteremia))
+```
+Comprobamos que hay valores faltantes, por lo que procedemos a ver dónde de encuentran dichos valores:
+```{r}
+colSums(is.na(bacteremia))
+```
+Comprobamos que en todas las variables cuantitativas hay valores faltantes, por lo que hay que transformar el data frame para eliminar dichos valores.
+
+**Valoración del conjunto de datos**
+Como se ha mencionado anteriormente la presencia de datos ausentes entorpece nuestro estudio por lo que procedemos a transformar el data frame para crear uno más limpio con el que poder trabajar. Si observamos el apartado anterior hay muchas variables con un alto número de datos ausentes, al eliminar el dato ausente eliminamos la fila entera, por lo que no nos conviene eliminar muchos datos ausentes ya que perderíamos mucha información. Para ello vamos a analizar todas las variables, ver qué variables son las que tiene mayor número de datos ausentes y si dicha variable es esencial para el estudio. Si no se considera una variable importante procedemos a eliminarla para así eliminar el menor número de líneas posibles.
+
+El número de observaciones es 14691, vamos a considerar que hay un alto número de datos ausentes entre un 20-25% de los datos, es decir a partir de unos 3.000 valores faltantes. Por consiguiente consideramos eliminar las variables hs(ácido úrico), amy(amilasa), pamy(amilasa pancreática),lip(lipasas), glu (glucosa), trig (triglicéridos), chol(colesterol).
+
+```{r}
+variables_deseadas<-c("id","sex","age","mcv","hgb","hct","plt","mch","mchc","rdw","mpv","lym","mono","eos","baso","nt","aptt","fib","sodium","potass","ca","phos","mg","crea","bun","hs","gbil","tp","alb","che","ap","asat","alat","ggt","ldh","ck","crp","basor","eosr","lymr","monor","neu","neur","pdw","rbc","wbc","bacteremia")
+bacteremia.data<-bacteremia[,variables_deseadas]
+```
+Hemos creado un vector con las variables que queremos mantener en el estudio y hemos eliminado las variables que hemos mencionado anteriormente que contienen demasiados valores faltantes. Con dicho vector hemos creado un data frame nuevo llamado bacteremia.clean en el que solo contiene las variables con un número de NA menor al 20%. Ahora procedemos a eliminar dichos valores faltantes para generar un data frame limpio para así utilizarlo para un estudio posterior.
+```{r}
+bacteremia.clean<-na.omit(bacteremia.data)
+```
+Comprobamos las dimensiones del nuevo data frame:
+```{r}
+dim(bacteremia.clean)
+```
+Tras la limpieza de datos el conjunto final consta de 6644 observaciones y 47 variables. A pesar de la reducción del número de registros el tamaño muestral sigue siendo altamente representativo. Con esta transformación hemos podido eliminar variables con alto porcentaje de valores ausentes garantizando que los estudios que hagamos a continuación son con datos completos de cada paciente.
+
+### Objetivos del análisis
+
+En esta sección se definen una serie de preguntas para explorar el comportamiento de las variables y determinar su relevancia dentro del conjunto de datos. Para ello, se han establecido objetivos específicos que integran las diferentes categorías de variables analizadas.
+En el apartado anterior definimos cuatro grupos de variables diferentes:variables demográficas, hematológicas, de bioquímica clínica y variable target. La variable target, la presencia o ausencia de bacteremia, es  el objeto de estudio, por lo que el análisis se realizará en torno a su relación con el resto de parámetros. 
+Los objetivos y preguntas marcados son los siguientes:
+
+**Variable demográficas**
+-Objetivo: Estudiar el perfil de edad y sexo dentro de la muestra infectada.
+-Pregunta: ¿ Cuál es la edad media de los pacientes positivos en bacteriemia? además, mediante un análisis comparativo entre sexos ¿se observa alguna relación significativa entre el género y la presencia de infección?
+
+**Población correspondiente al cultivo positivo y negativo**
+```{r}
+bacteremia_negativo<-subset(bacteremia.clean, bacteremia==0)
+bacteremia_positivo<-subset(bacteremia.clean,bacteremia==1)
+```
+Para responder a las preguntas cuestionadas primero se procede a  dividir los pacientes estudiados en dos grupos, cultivo positivo y cultivo negativo mediante la función subset().
+
+**Cálculo de edad media de pacientes positivos**
+```{r}
+mean(bacteremia.clean$age)
+mean(bacteremia_positivo$age)
+```
+Una vez definido el data frame usamos la función mean() para calcular la media.
+La media de edad de los pacientes positivos es de 63 años, valor superior a la media global de la muestra (57 años). Esta diferencia sugiere una mayor prevalenia de la infección a medida que aumenta la edad.
+
+**Número de infectados según el sexo**
+```{r}
+tabla_test<-table(bacteremia.clean$sex, bacteremia.clean$bacteremia)
+print(tabla_test)
+```
+Se utiliza la función table() para contar el número de pacientes masculino y femenino tanto los infectados como los no infectados. 
+Para saber si el sexo tiene relación con la bacteremia realizamos el chi cuadrado.
+
+**Estudio chi cuadrado**
+```{r}
+test_chi<-chisq.test(tabla_test)
+print(test_chi)
+```
+Realizamos la prueba del chi cuadrado para ver si hay alguna relación entre el género y la probabilidad de tener la infección. El valor de p es de 0.3187 que es mayor a 0.05 por lo que no hay una relación significativa entre el sexo y la bacteremia, la infección se distribuye de manera alteatoria entre hombres y mujeres.
+
+**Variable hematológica**
+-Objetivo: Evaluar el comportamiento de los glóbulos rojos ante la infección.
+-Preguntas:¿Existe una disminución significativa en los niveles de hemoglobina en pacientes con bacteriemia respecto a los pacientes sanos?¿Qué número de pacientes se puede considerar que tienen anemia?
+
+Para responder a la siguiente pregunta tenemos que definir primero un rango de referencia para valores normales de la serie roja.
+El rango de referencia  para dichos parámetros son:
+
+-Hemoglobina 13,5-17,5 g/dl 
+
+**Referencias**
+Bustos, D. C. (2024, abril 9). Hemograma y sus valores normales. Blogs MAPFRE. https://www.salud.mapfre.es/pruebas-diagnosticas/laboratorio/hemograma-analisis-sangre-y-valores-referencia/
+
+**Cálculo concentraciones hemoglobina medio**
+```{r}
+media_hgb_pos<-mean(bacteremia_positivo$hgb)
+
+media_hgb_neg<-mean(bacteremia_negativo$hgb)
+
+hemoglobina_positivo<-subset(bacteremia_positivo,hgb<13.5)
+numero_anemia<-nrow(hemoglobina_positivo)
+
+cat(" media positivos:",media_hgb_pos,"\n",
+    "media negativos",media_hgb_neg,"\n",
+    "número de pacientes con anemia:",numero_anemia)
+```
+Se observa que la media de hemoglobina de los pacientes positivos es inferior a la de los pacientes negativos.Dicha diferencia es muy pequeña, por lo que se sugiere realizar un test para ver si dicha relación es significativa. El número de pacientes que tiene una concentración menor de hemoglobina dentro de los positivos es de 388. Para ver si estos resultados son significantes realizamos el test de t-student que se utiliza para cuando comparamos una variable cuantitativa(concentración de hemoglobina) y una variable categórica(enfermo si/ enfermo no):
+
+**t-student test**
+```{r}
+test<-t.test(hgb~bacteremia,bacteremia.clean)
+print(test)
+```
+Se comprueba que p=0.03659 que es menor a 0.05 por lo que se puede indicar que la diferencia es estadísticamente significativa, es decir la disminución de hemoglobina en sangre está relacionada con la presencia de bacteriemia.
+
+**Variable de bioquímica clínica**
+-Objetivo: Analizar marcadores dentro de cultivos positivos y negativos
+-Pregunta:¿Cómo se distribuyen los valores de creatinina en pacientes positivos frente a los negativos en cultivo?
+
+**Cálculo media creatinina  separado por sexos para cultivos positivos y negativos y representación de las concentraciones**
+```{r}
+hombre_positivo<-subset(bacteremia_positivo,sex=="male")
+hombre_negativo<-subset(bacteremia_negativo,sex=="male")
+
+mujer_positivo<-subset(bacteremia_positivo,sex=="female")
+mujer_negativo<-subset(bacteremia_negativo,sex=="female")
+
+m_hp<-mean(hombre_positivo$crea)
+m_hn<-mean(hombre_negativo$crea)
+m_mp<-mean(mujer_positivo$crea)
+m_mn<-mean(mujer_negativo$crea)
+
+cat(" Concentración media en hombres positivo:",m_hp,"\n",
+    "Concentración media en hombres negativo:",m_hn,"\n",
+    "Concentración media en mujeres positivo:",m_mp,"\n",
+    "Concentración media en mujeres negativo:",m_mn,"\n")
+
+grafico<-boxplot(crea~bacteremia+sex,data=bacteremia.clean,
+                 ylim=c(0,2.5),
+                 main="Concentración de creatinina por sexo y por estado de infección",
+                 xlab="grupo negativo=0/grupo positivo=1",
+                 ylab="creatinina mg/dl",
+                 col=c("green","blue"),outline=FALSE)
+```
+
+Para poder calcular las concentraciones de creatinina creamos diferentes data frame a partir del dataset base, dichos data frame los dividimos según el sexo y la bacteremia y posteriormente se calcula la media de cada uno de ellos. 
+Para comparar los resultados obtenidos y poder sacar conclusiones comparamos dichos datos con datos de referencia. El rango normal de creatinina sérica es el siguiente:
+
+Para hombres adultos, de 0,7 a 1,3 mg/dl 
+Para mujeres adultas, de 0,6 a 1,1 mg/dl 
+
+**Referencia**
+Francisco Gómez Gil, Juan Carlos Gómez Vico, Alba María García Raserp. (2025, November 6). Qué significa tener la creatinina alta o baja y cómo regularla. Blog SaludOnNet; SaludOnNet. https://www.saludonnet.com/blog/que-significa-tener-la-creatinina-alta-o-baja-y-como-regularla/
+
+Observando los resultados se comprueba que la media de creatinina tanto de hombres como mujeres con bacteremia negativo está dentro del rango de referencia mientras que las concentraciones de ambos sexos en los pacientes positivos son superiores respecto al rango normal, por lo que podríamos decir que podría haber una relación entre la bacteriemia y la concentración de creatinina.
+
+Otra forma de comparar las concentraciones es a través de una gráfica, para ello se representa en forma de caja utilizando la función boxplot() las diferentes concentraciones de creatina según bacteremia y sexo, dicha relación se ve reflejada en el programa tal que así:crea~bacteremia+sex. (creatinina dependiente de bacteremia y sexo). Así creamos una gráfica con 4 cajas una para cada grupo y sexo, cada una de ellas designadas con sus respectivas etiquetas. 
+Utilizamos outliner=FALSE ya que dicha variable contiene valores atípicos, puntos aislados que quedan muy separados del resto de datos, por los que los eliminamos para que no haya interferencia.
+
+Se realiza por último el t-test con el fin de conocer si dicha relación es significativa. Dicho test relaciona variantes cuantitativa(creatinina) con variables categóricas (bacteremia)
+
+**t-test**
+```{r}
+t.test(crea~bacteremia,data=bacteremia.clean)
+```
+El p-valor es de 0.001443 que es menor a 0.05 por lo que sí se puede considerar que es una relación significativa entre dichas variables.
+**Referencia**
+RPubs - Detección de valores atípicos en R. (sin fecha). Rpubs.com. Recuperado el 11 de enero de 2026 de https://rpubs.com/Alema/1000582
+
+En la gráfica se puede observar dos cosas a simple vista: que la concentración creatinina en mujeres es menor que la de los hombres, lo que se corrobora con los datos de referencia, y que la concentración de dicho compuesto en los grupos positivos tanto de hombre como de mujer son mayores y tiene una mayor media que el grupo de pacientes de cultivo negativo.
+
+**Integración de variables**
+-Objetivo: Evaluar el impacto acumulativo de las variables hematológicas, perfiles biológicos y demográficos para la predisposición a la bateriemia.
+
+-Pregunta:¿Existe relación entre un perfil de paciente caracterizado por edad avanzada, anemia y aumento de creatinina con una mayor probabilidad de presentar un hemocultivo positivo en comparación con el resto de la población de estudio?
+
+**Delimitación de la población de riesgo y tabla comparativa**
+```{r}
+ bacteremia.clean$poblacion_riesgo<-ifelse(
+   bacteremia.clean$age>63&bacteremia.clean$hgb<13.5&bacteremia.clean$crea>1.35,"alto riesgo","muestra restante"
+ )
+tabla_riesgo<-table(bacteremia.clean$poblacion_riesgo,bacteremia.clean$bacteremia)
+prop_riesgo<-prop.table(tabla_riesgo,margin=1)*100
+print(prop_riesgo)
+```
+
+**Valoración test chi cuadrado**
+```{r}
+test_riesgo<-chisq.test(tabla_riesgo)
+print(test_riesgo)
+```
+El valor de p es de 8.609e-06, lo que significa que la relación entre el perfil de riesgo y la bacteremia es altamente significativa.
+
+## Análisis estadístico
+
+### 3.1 Análisis exploratorio de los datos
+
+Dado que el objetivo de estudio es analizar la relación entre variables
+clínicas/analíticas y la presencia de bacteremia, el analísis
+descriptivo se ha centrado en: comparar pacientes con y sin bacteremia,
+describir variables numéricas continuas y representar gráficamente
+distribuciones y comparaciones entre grupos.
+
+Se realiza un análisis descriptivo del conjunto de datos con el objetivo
+de explorar la distribución de las variables clínicas y analíticas, así
+como posibles diferencias entre pacientes con y sin bacteriemia. En
+primer lugar, se obtiene un resumen paramétrico de las variables
+numéricas mediante la función summary(), que permitirá analizar medidas
+de tendencia central y dispersión.
+
+Adicionalmente, se calculan resúmenes estadísticos de determinadas
+variables relevantes según la presencia de bacteriemia, con el fin de
+comparar ambos grupos de pacientes.
+
+```{r}
+summary(bacteremia.clean)
+```
+
+El resumen estadístico del conjunto de datos muestra una población de
+pacientes con edades comprendidas entre los 17 y los 99 años, con una
+edad media aproximada de 57 años. La muestra presenta una mayor
+proporción de hombres que de mujeres.
+
+Los principales parámetros hematológicos, como hemoglobina, hematocrito
+y recuento de hematíes, presentan valores medios dentro de rangos
+clínicamente habituales, aunque se observan valores extremos que podrían
+corresponder a alteraciones hematológicas relevantes. El recuento
+plaquetario muestra una elevada variabilidad.
+
+En cuanto a los parámetros bioquímicos e inflamatorios, la proteína C
+reactiva (CRP) y diversas enzimas hepáticas presentan distribuciones
+asimétricas y valores máximos elevados, lo que refleja una notable
+heterogeneidad clínica en la muestra.
+
+La variable respuesta bacteremia es binaria y muestra un claro
+predominio de casos negativos, lo que es consistente con la baja
+prevalencia esperada (la bacteremia es una condición relativamente
+infrecuente) de bacteriemia en un entorno hospitalario.
+
+A continuación se realiza un análisis descriptivo de las variables clínicas seleccionadas según la presencia de bacteremia, complementado con gráficos que permiten visualizar la distribución y la relación entre los datos.
+
+**Análisis descriptivo de bacteremia en función de la edad:**
+
+```{r}
+tapply(bacteremia.clean$age, bacteremia.data$bacteremia, summary)
+```
+
+El análisis descriptivo de la edad estratificado por la presencia de bacteremia no muestra diferencias relevantes entre los pacientes con y sin bacteremia. Las medidas centrales (media y mediana) son similares en ambos grupos, así como los rangos de valores observados. Por tanto, la edad, considerada de forma aislada, no parece constituir un factor claramente discriminante para la presencia de bacteriemia en este conjunto de datos.
+
+**Análisis descriptivo de bacteremia en función de la proteina c reactiva:**
+
+```{r}
+tapply(bacteremia.clean$crp, bacteremia.data$bacteremia, summary)
+```
+
+Los valores centrales de la proteína C reactiva (media y mediana) son comparables entre los grupos con y sin bacteriemia. En ambos casos se observa una elevada dispersión de los datos, así como valores máximos notablemente elevados, lo que indica distribuciones asimétricas hacia la derecha. En conjunto, la CRP presenta una alta variabilidad y distribuciones similares en ambos grupos, sin diferencias marcadas en las medidas centrales.
+
+**Análisis descriptivo de bacteremia en función del recuento leucocitario:**
+
+```{r}
+tapply(bacteremia.clean$wbc, bacteremia.data$bacteremia, summary)
+```
+
+El recuento de leucocitos muestra valores centrales muy similares entre pacientes con y sin bacteriemia. No obstante, se observa una mayor dispersión en el grupo sin bacteriemia y la presencia de valores extremos en ambos grupos, lo que refleja una considerable heterogeneidad clínica en la población estudiada.
+
+**Análisis gráfico**
+
+Para complementar el análisis descriptivo, se realizaron dos gráficos principales:
+
+**Boxplot del recuento leucocitario**
+```{r}
+boxplot(
+  wbc ~ bacteremia,
+  data = bacteremia.clean,
+  main = "Recuento de leucocitos según bacteremia",
+  xlab = "Bacteriemia",
+  ylab = "WBC"
+)
+```
+
+Este gráfico muestra la mediana, el rango intercuartílico y los valores extremos del recuento leucocitario para pacientes con y sin bacteremia. Como se observa, las medianas y rangos son similares entre los grupos, aunque existen valores extremos en ambos casos, reflejando la heterogeneidad clínica de la población. Esto confirma que el recuento leucocitario por sí solo no discrimina claramente la presencia de bacteremia.
+
+**Diagrama de dispersión entre la proteina C reactiva y recuento leucocitario**
+
+```{r}
+plot(
+  bacteremia.data$wbc,
+  bacteremia.data$crp,
+  xlab = "WBC",
+  ylab = "CRP",
+  main = "Relación entre WBC y CRP"
+)
+```
+
+En este gráfico, cada punto representa un paciente, con eje X correspondiente al recuento leucocitario y eje Y a los valores de CRP. Se observa que la mayoría de los pacientes se concentra en valores bajos y medios tanto de WBC como de CRP, mientras que existen algunos puntos aislados con valores muy altos, reflejando valores extremos y asimetría en la distribución de ambas variables. No se aprecia un patrón lineal o correlación fuerte entre WBC y CRP, esto indica que la combinación de CRP y WBC, aunque informativa, no permite discriminar de manera directa la presencia de bacteremia, sugiriendo la necesidad de un análisis multivariante posterior.
+
+
+**Conclusión del análisis descriptivo** 
+
+El análisis descriptivo de las variables clínicas seleccionadas no evidencia diferencias claras entre pacientes con y sin bacteriemia cuando se consideran de forma individual. Estos resultados sugieren que la identificación de la bacteremia podría requerir el análisis conjunto de múltiples variables, lo que justifica la aplicación de enfoques multivariantes y modelos de aprendizaje automático en etapas posteriores del estudio.
+
+### 3.2 Análisis estadístico inferencial
+
+
+
+Basándonos en los conceptos trabajados en el LAB3, se definió una función en R que permite calcular la proporción de pacientes con bacteremia dentro de un subgrupo definido por un criterio clínico. En concreto, la función calcula la proporción de casos positivos de bacteremia entre los pacientes cuyo valor de proteína C reactiva supera un determinado umbral. Este tipo de cálculo resulta de interés para explorar la relación entre marcadores inflamatorios y la presencia de bacteriemia.
+
+```{r}
+proporcion_bacteremia_crp <- function(datos, umbral_crp) {
+  
+  # Subconjunto de pacientes con CRP por encima del umbral
+  subset <- datos[datos$crp > umbral_crp, ]
+  
+  # Proporción de pacientes con bacteremia
+  prop <- mean(subset$bacteremia, na.rm = TRUE)
+  
+  return(prop)
+}
+```
+
+Como ejemplo de uso de la función, se calcula la proporcion de pacientes con CRP superior a la media que presentan bacteremia:
+```{r}
+crp_media <- mean(bacteremia.clean$crp, na.rm = TRUE)
+
+proporcion_bacteremia_crp(bacteremia.clean, crp_media)
+```
+
+
+```{r}
+library(sqldf)
+bacteremia_sql <- bacteremia.clean
+```
+
+1. ¿Cuál es la probabilidad de que una paciente presente bacteremia dado que es mujer y su edad es superior a la media de la muestra?
+```{r}
+edad_media <- mean(bacteremia_sql$age, na.rm = TRUE)
+
+prob_bacteremia_mujeres_mayores <- sqldf(paste0(
+  "SELECT AVG(bacteremia) AS prob_bacteremia
+   FROM bacteremia_sql
+   WHERE sex = 'female'
+     AND age > ", edad_media
+))
+
+prob_bacteremia_mujeres_mayores
+```
+
+En primer lugar, se calcula la edad media de la muestra. A continuación, se seleccionan aquellas pacientes que cumplen simultáneamente dos condiciones: ser mujeres y tener una edad superior a la media. Finalmente, se calcula la proporción de pacientes con bacteremia dentro de este subgrupo, lo que permite estimar la probabilidad condicionada:
+
+        P(bacteremia∣mujer y edad > media)
+
+
+2. ¿Cuál es la probabilidad de bacteremia en pacientes con niveles de CRP superiores a la media?
+```{r}
+crp_media <- mean(bacteremia_sql$crp, na.rm = TRUE)
+
+prob_bacteremia_crp_alta <- sqldf(paste0(
+  "SELECT AVG(bacteremia) AS prob_bacteremia
+   FROM bacteremia_sql
+   WHERE crp > ", crp_media
+))
+prob_bacteremia_crp_alta
+```
+Se seleccionan los pacientes con CRP por encima de la media y se calcula, dentro de ese grupo, la proporción de pacientes con bacteremia.
+Esto corresponde a una probabilidad condicionada:
+
+              P(bacteremia∣CRP alta)
+
+3. ¿Cuál es la probabilidad de bacteremia en pacientes con recuento leucocitario elevado (por encima del tercer cuartil)?
+```{r}
+wbc_q3 <- quantile(bacteremia.clean$wbc, 0.75, na.rm = TRUE)
+
+prob_bacteremia_wbc_alta <- sqldf(paste0(
+  "SELECT AVG(bacteremia) AS prob_bacteremia
+   FROM bacteremia_sql
+   WHERE wbc > ", wbc_q3
+))
+
+prob_bacteremia_wbc_alta
+```
+Se define WBC elevado como un valor superior al tercer cuartil.
+La probabilidad se calcula como la proporción de pacientes con bacteremia dentro de ese subgrupo.
+
+
+Enunciado de simulación:
+
+Simulamos 1000 pacientes nuevos para estimar la probabilidad de bacteremia en mujeres mayores de 50 años, asumiendo que la edad sigue una distribución normal con media y desviación estándar de la muestra, y que la bacteremia se produce con una probabilidad similar a la observada en nuestros datos.
+
+```{r}
+set.seed(123) # Para reproducibilidad
+
+#  Parámetros basados en la muestra
+edad_media <- mean(bacteremia_sql$age, na.rm = TRUE)
+edad_sd <- sd(bacteremia_sql$age, na.rm = TRUE)
+
+# Probabilidad de bacteremia en todas las mujeres
+prob_bacteremia_mujeres <- mean(bacteremia_sql$bacteremia[bacteremia_sql$sex == "female"], na.rm = TRUE)
+
+#  Simulación de 1000 mujeres
+n_sim <- 1000
+edad_sim <- rnorm(n_sim, mean = edad_media, sd = edad_sd)
+
+# Suponemos bacteremia según la probabilidad observada en todas las mujeres
+bacteremia_sim <- rbinom(n_sim, size = 1, prob = prob_bacteremia_mujeres)
+
+#  Crear dataframe simulado
+simulacion <- data.frame(
+  edad = edad_sim,
+  bacteremia = bacteremia_sim
+)
+
+#  Estimar probabilidad de bacteremia en simuladas mayores de 50
+prob_bacteremia_sim <- mean(simulacion$bacteremia[simulacion$edad > 50])
+prob_bacteremia_sim
+
+```
+
+Explicación: 
+Edad simulada: Se generan 1000 edades de mujeres según distribución normal con media y desviación de la muestra.
+
+Bacteremia simulada: Cada mujer tiene probabilidad de bacteremia igual a la observada en todas las mujeres.
+
+Probabilidad condicionada en mayores de 50: Se calcula la proporción de bacteremia solo en las mujeres simuladas cuya edad > 50, que es el resultado final de la simulación.
+
+## Modelos de aprendizaje automático
+
+**Selección de los modelos**
+Se ha optado por un modelo de aprendizaje supervisado. Este modelo se fundamente en el entrenamiento de un algoritmo utilizando un conjunto de datos previamente etiquetados que se entrena posteriormente, donde cada observación está relacionada con un resultado ya conocido. Desde el inicio del estudio, el objetivo ha sido analizar una variable target claramente definida: la presencia o ausencia de bacteriemia. El interés se encuentra en entrenar un modelo capaz de aprender patrones a partir de variables predictoras(edad, niveles de hemoglobina, creatinina,etc) para predecir con mayor precisión el resultado del cultivo.
+
+El modelo supervisado se ha considerado más conveniendo que el no supervisado ya que este último se basa en partir de un desconocimiento de los resultados para describir el modelo o patrón que sigue el conjunto de datos pero, como hemos mencionado anteriormente, nuestro objetivo siempre ha estado definido. Podría ser útil si lo que buscamos es encontrar patrones ocultos en datos de pacientes pero lo que realmente nos interesa es predecir cuando un paciente va a dar positivo en bacteriemia.
+
+**Preparación y preprocesamiento de los datos**
+Nuestro estudio consta de 47 variables por lo que vamos a analizar cuáles son las que realmente tienen un peso significativo para ser objeto de estudio en el  aprendizaje supervisado. Para ello realizamos una regresión múltiple utilizando la función glm() que es específica para regresión logística, ya que nuestra variable objetivo es de tipo sí/no:
+
+**Referencia**
+
+Sin fecha). Datacamp.com. Recuperado el 11 de enero de 2026 de https://www.datacamp.com/es/tutorial/generalized-linear-models
+
+```{r}
+modelo_glm<-glm(bacteremia~age + sex+ hgb + crea + wbc+ crp  +plt ,data=bacteremia.clean,family="binomial")
+step_modelo_glm<-step(object=modelo_glm, direction="both",trace=1)
+summary(step_modelo_glm)
+```
+
+Como se ha comentado anteriormente se utiliza la función glm() y se especifica que es binomial para el estudio de la variable categórica bacteremia. De las 47 variables se han seleccionado las más representativas para su estudio además de descartar variables redundantes como pueden ser hemoglobina y hematocrito y estudiando una variable presenentante de cada grupo.
+Finalmente las variables que se consideran significativas para ser objeto de estudio son:edad, sexo, creatinina,glóbulos blancos, proteínca C reactiva y plaquetas.
+
+**Aprendizaje supervisado**
+
+Primero instalamos todas las librerias necesarias para el estudio:
+
+install.packages("caTools")
+install.packages("e1071")
+install.packages("caret")
+
+Cargamos las librerias necesarias:
+```{r}
+library(caTools)
+library(e1071)
+library(caret)
+```
+
+Primero seleccionamos las variables relevantes para el análisis y la convertimos en factor bacteremia para poder trabajar con ella:
+
+```{r}
+seleccion <- bacteremia.clean[, c("age", "hgb", "crea", "wbc", "crp", "bacteremia")]
+seleccion$bacteremia<-as.factor(seleccion$bacteremia)
+datos_AS<-seleccion
+```
+
+Hemos llamado los datos con los que vamos a trabajar datos_AS(Aprendijaze Supervisado) para que sea más fácil identificarlo.
+
+Una vez preparado los datos vamos a dividir en dos grupos los datos en conjunto de entrenamiento y conjunto de prueba, además plantamos una semilla de aleatoriedad para que nos de siempre el mismo reusltado:
+
+```{r}
+set.seed(999)
+split<-sample.split(datos_AS$bacteremia,SplitRatio=0.7)
+data_train<-datos_AS[split,]
+data_test<-datos_AS[!split,]
+```
+
+El conjunto de entrenamiento consta del 70% de los datos mientras que el de prueba es el 30%, no se recomienda coger los mismos datos para el conjunto de prueba y entrenamiento porque el modelo podría memorizar los datos en lugar de aprender los patrones y lo que buscamos es que sea capaz de hacer predicciones para futuros pacientes.
+
+El siguiente paso consiste en entrenar el modelo con el conjunto de prueba:
+
+```{r}
+model<-svm(bacteremia~.,data=data_train, class.weights=c("0"=1,"1"=10))
+
+```
+
+El conjunto de datos presenta un claro desequilibrio entre la cantidad de pacientes positivos y negativos, ya que presente 1845 negativos y 149 positivos, por lo que el modelo inicial tendía a clasificar a todos los individuos como sanos:
+Sensitivity : 1.0000          
+Specificity : 0.0000 
+Para poder corregirlo y priorizar la detección de los pacientes infectados que es lo que nos interesa se utiliza el parámetro class.weights, para asignarle un mayor peso a la bacteremia positiva, en este caso le decimos que los negativos tengan peso "1" mientras que los positivos tengan peso "10" para que se tenga en cuenta.
+
+**Referencias**
+Navarro, S. (2023, January 9). Parámetro class_weight en regresión logística. KeepCoding Bootcamps. https://keepcoding.io/blog/parametro-class-weight-en-regresion-logistica/
+
+Arce, J. I. B. (2019, July 26). Clases desbalanceadas en modelos de Machine Learning. Juan Barrios; Juan Ignacio Barrios Arce. https://www.juanbarrios.com/clases-desbalanceadas/
+
+
+A continuación se realiza las predicciones con los datos de prueba y se calcula la matriz de confusión y métricas de evaluación:
+```{r}
+predictions<-predict(model,newdata=data_test)
+confusion_matrix<-confusionMatrix(predictions,data_test$bacteremia)
+confusion_matrix
+```
+
+Una vez corregido el modelo estudiamos los resultados.La exactitud ha bajado de un 0.92 a un 0.72  aunque ahora sí podemos decir que el modelo puede detectar enfermos.
+Se han podido detectar 60 verdaderos positivos, 89 falsos negativos, 1376 verdaderos negativos y 469 falsos positivos.
+Tenemos uns especificidad del 0,4 (anteriormente era del 0) por lo que gracias a ello, el modelo ha conseguido detectar 60 casos positivos respecto al primer modelo que no pudo detectar ningún verdadero positivo.
+
+El ejercicio pide realizar representaciones gráficas, en nuestro caso al no trabajar con clústeres no procede, por lo que se va a representar de manera gráfica con pairs la relación entre las variables.
+
+```{r}
+set.seed(999)
+muestra_grafico<-seleccion[sample(nrow(seleccion),500),]
+pairs(muestra_grafico,main="relación entre las variables",col=c("red","blue")[muestra_grafico$bacteremia])
+legend("topright", fill=c("blue","red"),legend=c("sano","enfermo"), inset = c(0, -0.15))
+```
+
+Para la realización del gráfico se ha cogido una muestra del total de los pacientes ya que al ser muchas observaciones tarda mucho el gráfico en ejecutarse por lo que se ha usado la función sample() para crear una muestra aleatoria de 500 datos a partir de los datos originales.
+
+
+
+
+## Conclusiones 
+
+El análisis realizado sobre el conjunto de datos de pacientes con sospecha de bacteriemia ha permitido identificar los principales factores clínicos asociados a la presencia de esta infección y evaluar la utilidad de diferentes técnicas estadísticas y de aprendizaje automático para su predicción.
+
+El análisis exploratorio mostró que ninguna variable clínica aislada era suficiente para explicar la presencia de bacteriemia. Sin embargo, el análisis multivariante permitió identificar un perfil de mayor riesgo caracterizado por una edad más avanzada, niveles reducidos de hemoglobina y valores elevados de creatinina, variables que presentaron una asociación estadísticamente significativa con los casos positivos.
+
+La aplicación de modelos de aprendizaje automático confirmó que la combinación de múltiples variables mejora la capacidad predictiva frente al análisis individual de cada marcador. Debido al importante desequilibrio entre pacientes con y sin bacteriemia, fue necesario aplicar técnicas de ponderación para mejorar la detección de los casos positivos, priorizando la sensibilidad sobre la exactitud global del modelo. Este enfoque resulta especialmente relevante en un contexto clínico, donde minimizar los falsos negativos es fundamental para evitar retrasos en el diagnóstico.
+
+Entre las principales limitaciones del estudio destaca la ausencia de variables clínicas adicionales, como las comorbilidades, los tratamientos previos o los antecedentes del paciente, que podrían incrementar la capacidad predictiva de los modelos desarrollados.
+
+Como líneas futuras de trabajo, sería interesante incorporar técnicas de reducción de dimensionalidad, como el Análisis de Componentes Principales (PCA), para identificar patrones globales en los datos, así como ampliar el análisis mediante otros métodos estadísticos que permitan profundizar en la relación entre las variables clínicas y la presencia de bacteriemia.
+
+En conjunto, este proyecto pone de manifiesto cómo la combinación de técnicas de análisis estadístico y aprendizaje automático puede contribuir a identificar perfiles de riesgo clínico y apoyar la toma de decisiones basada en datos en el ámbito sanitario.
